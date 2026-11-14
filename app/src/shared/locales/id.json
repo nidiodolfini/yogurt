@@ -865,5 +865,11 @@
   "Transcribes recordings after the meeting.": "Mentranskripsikan rekaman setelah rapat.",
   "Transcribes your meetings.": "Mentranskripsikan rapat Anda.",
   "Takes over if a larger transcription model is too slow.": "Mengambil alih jika model transkripsi yang lebih besar terlalu lambat.",
-  "A transcription model Yogurt isn’t using.": "Model transkripsi yang tidak sedang dipakai Yogurt."
+  "A transcription model Yogurt isn’t using.": "Model transkripsi yang tidak sedang dipakai Yogurt.",
+  "Write notes and answers with Claude": "Tulis catatan dan jawaban dengan Claude",
+  "When on, your transcripts and notes are sent to Anthropic to write the notes and answer questions. Recording, transcription and search stay on this computer.": "Jika aktif, transkrip dan catatan Anda dikirim ke Anthropic untuk menulis catatan dan menjawab pertanyaan. Perekaman, transkripsi, dan pencarian tetap di komputer ini.",
+  "A key is saved, encrypted on this computer. Type another to replace it.": "Sebuah kunci tersimpan, terenkripsi di komputer ini. Ketik kunci lain untuk menggantinya.",
+  "From platform.claude.com. Until a key is saved, the local model keeps writing your notes.": "Dari platform.claude.com. Sampai ada kunci yang tersimpan, model lokal tetap menulis catatan Anda.",
+  "Forget key": "Lupakan kunci",
+  "Uses the Claude Code installed and signed in on this computer, with your own Claude plan. Yogurt never sees your login.": "Menggunakan Claude Code yang terpasang dan sudah masuk di komputer ini, dengan paket Claude Anda sendiri. Yogurt tidak pernah melihat login Anda."
 }

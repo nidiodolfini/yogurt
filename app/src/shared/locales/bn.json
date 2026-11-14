@@ -898,5 +898,11 @@
   "Transcribes recordings after the meeting.": "মিটিংয়ের পরে রেকর্ডিং থেকে প্রতিলিপি তৈরি করে।",
   "Transcribes your meetings.": "আপনার মিটিংয়ের প্রতিলিপি তৈরি করে।",
   "Takes over if a larger transcription model is too slow.": "বড় প্রতিলিপি মডেল খুব ধীর হলে কাজটি সামলায়।",
-  "A transcription model Yogurt isn’t using.": "প্রতিলিপি তৈরির একটি মডেল যা Yogurt ব্যবহার করছে না।"
+  "A transcription model Yogurt isn’t using.": "প্রতিলিপি তৈরির একটি মডেল যা Yogurt ব্যবহার করছে না।",
+  "Write notes and answers with Claude": "Claude দিয়ে নোট ও উত্তর লিখুন",
+  "When on, your transcripts and notes are sent to Anthropic to write the notes and answer questions. Recording, transcription and search stay on this computer.": "চালু থাকলে, নোট লিখতে ও প্রশ্নের উত্তর দিতে আপনার ট্রান্সক্রিপ্ট ও নোট Anthropic-এ পাঠানো হয়। রেকর্ডিং, ট্রান্সক্রিপশন ও অনুসন্ধান এই কম্পিউটারেই থাকে।",
+  "A key is saved, encrypted on this computer. Type another to replace it.": "একটি কী এই কম্পিউটারে এনক্রিপ্ট করে সংরক্ষিত আছে। বদলাতে অন্য একটি লিখুন।",
+  "From platform.claude.com. Until a key is saved, the local model keeps writing your notes.": "platform.claude.com থেকে। কী সংরক্ষিত না হওয়া পর্যন্ত স্থানীয় মডেলই আপনার নোট লিখতে থাকবে।",
+  "Forget key": "কী ভুলে যান",
+  "Uses the Claude Code installed and signed in on this computer, with your own Claude plan. Yogurt never sees your login.": "এই কম্পিউটারে ইনস্টল ও সাইন ইন করা Claude Code ব্যবহার করে, আপনার নিজের Claude প্ল্যানে। Yogurt কখনও আপনার লগইন দেখে না।"
 }

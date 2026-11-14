@@ -928,5 +928,11 @@
   "Transcribes recordings after the meeting.": "Transcribe las grabaciones después de la reunión.",
   "Transcribes your meetings.": "Transcribe tus reuniones.",
   "Takes over if a larger transcription model is too slow.": "Toma el relevo si un modelo de transcripción más grande es demasiado lento.",
-  "A transcription model Yogurt isn’t using.": "Un modelo de transcripción que Yogurt no está usando."
+  "A transcription model Yogurt isn’t using.": "Un modelo de transcripción que Yogurt no está usando.",
+  "Write notes and answers with Claude": "Escribir notas y respuestas con Claude",
+  "When on, your transcripts and notes are sent to Anthropic to write the notes and answer questions. Recording, transcription and search stay on this computer.": "Cuando está activado, tus transcripciones y notas se envían a Anthropic para escribir las notas y responder preguntas. La grabación, la transcripción y la búsqueda se quedan en este ordenador.",
+  "A key is saved, encrypted on this computer. Type another to replace it.": "Hay una clave guardada, cifrada en este ordenador. Escribe otra para reemplazarla.",
+  "From platform.claude.com. Until a key is saved, the local model keeps writing your notes.": "De platform.claude.com. Hasta que se guarde una clave, el modelo local sigue escribiendo tus notas.",
+  "Forget key": "Olvidar clave",
+  "Uses the Claude Code installed and signed in on this computer, with your own Claude plan. Yogurt never sees your login.": "Usa el Claude Code instalado y con sesión iniciada en este ordenador, con tu propio plan de Claude. Yogurt nunca ve tu inicio de sesión."
 }

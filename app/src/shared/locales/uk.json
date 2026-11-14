@@ -945,5 +945,11 @@
   "Transcribes recordings after the meeting.": "Розшифровує записи після зустрічі.",
   "Transcribes your meetings.": "Розшифровує ваші зустрічі.",
   "Takes over if a larger transcription model is too slow.": "Замінює більшу модель розшифровки, якщо та працює надто повільно.",
-  "A transcription model Yogurt isn’t using.": "Модель розшифровки, яку Yogurt не використовує."
+  "A transcription model Yogurt isn’t using.": "Модель розшифровки, яку Yogurt не використовує.",
+  "Write notes and answers with Claude": "Писати нотатки та відповіді за допомогою Claude",
+  "When on, your transcripts and notes are sent to Anthropic to write the notes and answer questions. Recording, transcription and search stay on this computer.": "Коли ввімкнено, ваші розшифровки та нотатки надсилаються до Anthropic, щоб написати нотатки й відповісти на запитання. Запис, розшифрування та пошук залишаються на цьому комп'ютері.",
+  "A key is saved, encrypted on this computer. Type another to replace it.": "Ключ збережено й зашифровано на цьому комп'ютері. Введіть інший, щоб замінити його.",
+  "From platform.claude.com. Until a key is saved, the local model keeps writing your notes.": "Із сайту platform.claude.com. Доки ключ не збережено, нотатки й далі пише локальна модель.",
+  "Forget key": "Забути ключ",
+  "Uses the Claude Code installed and signed in on this computer, with your own Claude plan. Yogurt never sees your login.": "Використовує Claude Code, установлений на цьому комп'ютері, у який виконано вхід, із вашим власним тарифом Claude. Yogurt ніколи не бачить ваших даних для входу."
 }

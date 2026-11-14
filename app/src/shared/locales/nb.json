@@ -913,5 +913,11 @@
   "Transcribes recordings after the meeting.": "Transkriberer opptak etter møtet.",
   "Transcribes your meetings.": "Transkriberer møtene dine.",
   "Takes over if a larger transcription model is too slow.": "Tar over hvis en større transkripsjonsmodell er for treg.",
-  "A transcription model Yogurt isn’t using.": "En transkripsjonsmodell som Yogurt ikke bruker."
+  "A transcription model Yogurt isn’t using.": "En transkripsjonsmodell som Yogurt ikke bruker.",
+  "Write notes and answers with Claude": "Skriv notater og svar med Claude",
+  "When on, your transcripts and notes are sent to Anthropic to write the notes and answer questions. Recording, transcription and search stay on this computer.": "Når dette er på, sendes transkripsjonene og notatene dine til Anthropic for å skrive notatene og svare på spørsmål. Opptak, transkripsjon og søk blir på denne datamaskinen.",
+  "A key is saved, encrypted on this computer. Type another to replace it.": "En nøkkel er lagret, kryptert på denne datamaskinen. Skriv inn en annen for å erstatte den.",
+  "From platform.claude.com. Until a key is saved, the local model keeps writing your notes.": "Fra platform.claude.com. Inntil en nøkkel er lagret, fortsetter den lokale modellen å skrive notatene dine.",
+  "Forget key": "Glem nøkkel",
+  "Uses the Claude Code installed and signed in on this computer, with your own Claude plan. Yogurt never sees your login.": "Bruker Claude Code som er installert og logget inn på denne datamaskinen, med ditt eget Claude-abonnement. Yogurt ser aldri påloggingen din."
 }

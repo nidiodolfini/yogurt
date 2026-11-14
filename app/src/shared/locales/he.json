@@ -925,5 +925,11 @@
   "Transcribes recordings after the meeting.": "מתמלל הקלטות אחרי הפגישה.",
   "Transcribes your meetings.": "מתמלל את הפגישות שלך.",
   "Takes over if a larger transcription model is too slow.": "מחליף מודל תמלול גדול יותר אם הוא איטי מדי.",
-  "A transcription model Yogurt isn’t using.": "מודל תמלול ש-Yogurt לא משתמש בו."
+  "A transcription model Yogurt isn’t using.": "מודל תמלול ש-Yogurt לא משתמש בו.",
+  "Write notes and answers with Claude": "כתיבת סיכומים ותשובות עם Claude",
+  "When on, your transcripts and notes are sent to Anthropic to write the notes and answer questions. Recording, transcription and search stay on this computer.": "כשהאפשרות פועלת, התמלולים והסיכומים שלך נשלחים אל Anthropic לצורך כתיבת הסיכומים ומענה על שאלות. ההקלטה, התמלול והחיפוש נשארים במחשב הזה.",
+  "A key is saved, encrypted on this computer. Type another to replace it.": "מפתח שמור ומוצפן במחשב הזה. יש להקליד מפתח אחר כדי להחליף אותו.",
+  "From platform.claude.com. Until a key is saved, the local model keeps writing your notes.": "מ-platform.claude.com. עד שיישמר מפתח, המודל המקומי ממשיך לכתוב את הסיכומים שלך.",
+  "Forget key": "שכח מפתח",
+  "Uses the Claude Code installed and signed in on this computer, with your own Claude plan. Yogurt never sees your login.": "משתמש ב-Claude Code שמותקן ומחובר במחשב הזה, עם תוכנית Claude שלך. Yogurt אף פעם לא רואה את פרטי ההתחברות שלך."
 }
