@@ -8,7 +8,7 @@ import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronRight, Check, ChevronDown, Copy, Download, FileText, Folder, Lock, Upload } from '../components/Icons'
-import type { AppVisibility, AutoExportState, McpStatus, PermissionKind, PermissionStatus, SetupState, Theme, UpdateStatus } from '../../../shared/types'
+import type { AppVisibility, AutoExportState, ClaudeVia, McpStatus, PermissionKind, PermissionStatus, SetupState, Theme, UpdateStatus } from '../../../shared/types'
 import { notesDownloadText, notesUpgradeSize } from '../notesSetup'
 import { PermissionRow } from '../components/PermissionRow'
 import { LOCALES, t } from '../../../shared/i18n'
@@ -152,6 +152,10 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
     await window.yogurt.settings.setAppVisibility(choice)
     setPrefs(await window.yogurt.settings.get())
   }
+  const claudeVia = (v: ClaudeVia | 'off') => { setPrefs((p) => p && { ...p, claude: v }); void window.yogurt.settings.setClaude(v) }
+  const claudeKey = (key: string) => { void window.yogurt.settings.setClaudeKey(key).then((saved) => setPrefs((p) => p && { ...p, claudeHasKey: saved })) }
+  /** Claude writes the notes now: an API key picked with none saved still leaves the local model writing them */
+  const claudeOn = prefs?.claude === 'cli' || (prefs?.claude === 'api' && prefs.claudeHasKey)
 
   const permissions = (kinds: PermissionKind[], heading = t('What Yogurt can use')) => {
     const supported = supportedKinds(window.yogurt.capabilities).filter(k => kinds.includes(k))
@@ -371,6 +375,8 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           <AiApps />
 
           {onMac() && <PhoneSettings />}
+
+          {prefs && <ClaudeSetting via={prefs.claude} hasKey={prefs.claudeHasKey} onVia={claudeVia} onKey={claudeKey} />}
         </>)}
         {page('storage', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading" onReady={() => setStorageReady(true)}>
@@ -383,7 +389,8 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           <ImportSettings reveal={focus === 'import' && storageReady && !!perms} />
           <Backup onImported={() => { void window.yogurt.settings.get().then(setPrefs) }} />
           <p className="settings-privacy">{t("Meetings you remove stay in the Trash for {count} days, then they're deleted for good.", { count: TRASH_DAYS })}</p>
-          <p className="settings-privacy"><Lock size={12} aria-hidden="true" />{t('Yogurt stores your meetings, notes and audio on this computer.')}</p>
+          {/* not said while Claude writes the notes: transcripts and notes then go to Anthropic */}
+          {!claudeOn && <p className="settings-privacy"><Lock size={12} aria-hidden="true" />{t('Yogurt stores your meetings, notes and audio on this computer.')}</p>}
         </>)}
       </div>
     </main>
@@ -663,6 +670,55 @@ function AiApps() {
           </div>
         }
       </div></LoadingContent>
+    </>
+  )
+}
+
+/**
+ * Claude in place of the local model for notes and answers: off until picked, and it says what then leaves the computer.
+ * ponytail: this fork's own section, written in Brazilian Portuguese whatever the interface language; wrap its text in t()
+ * (English keys) and add it to every locales/*.json to have it follow the language picked.
+ */
+function ClaudeSetting({ via, hasKey, onVia, onKey }: { via: ClaudeVia | 'off'; hasKey: boolean; onVia(v: ClaudeVia | 'off'): void; /** blank forgets the saved key */ onKey(key: string): void }) {
+  const [key, setKey] = useState('')
+  /** saved when they leave the field or press Return; an empty field keeps the key already saved */
+  const save = () => { const k = key.trim(); if (!k) return; setKey(''); onKey(k) }
+  return (
+    <>
+      <h2 className="settings-section-heading">Claude</h2>
+      <div data-testid="settings-claude" className="settings-group">
+        <div className="settings-row">
+          <div className="settings-row-copy">
+            <label htmlFor="settings-claude-via" className="settings-label">Escrever notas e respostas com o Claude</label>
+            <p className="settings-description">Com isto ligado, suas transcrições e notas são enviadas à Anthropic para escrever as notas e responder perguntas. Gravação, transcrição e busca continuam neste computador.</p>
+          </div>
+          <span className="settings-select-wrap">
+            <select id="settings-claude-via" data-testid="settings-claude-via" value={via} onChange={(e) => onVia(e.target.value as ClaudeVia | 'off')} className="settings-select">
+              <option value="off">Desligado</option>
+              <option value="api">Chave de API</option>
+              <option value="cli">Claude Code</option>
+            </select>
+            <ChevronDown size={14} aria-hidden="true" />
+          </span>
+        </div>
+        {via === 'api' &&
+          <div className="settings-row">
+            <div className="settings-row-copy">
+              <label htmlFor="settings-claude-key" className="settings-label">Chave de API</label>
+              <p data-testid="settings-claude-key-status" className="settings-description">
+                {hasKey ? 'Uma chave está salva, cifrada neste computador. Digite outra para substituir.' : 'De platform.claude.com. Enquanto não houver chave salva, o modelo local continua escrevendo suas notas.'}
+                {hasKey && <button data-testid="settings-claude-forget" className="settings-link" onClick={() => onKey('')}>Esquecer chave</button>}
+              </p>
+            </div>
+            <input id="settings-claude-key" data-testid="settings-claude-key" type="password" value={key} autoComplete="off" spellCheck={false} placeholder={hasKey ? '••••••••' : 'sk-ant-…'}
+              onChange={(e) => setKey(e.target.value)} onBlur={save} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+              className="settings-name-field" />
+          </div>}
+        {via === 'cli' &&
+          <div className="settings-row">
+            <p className="settings-description settings-row-copy">Usa o Claude Code instalado e conectado neste computador, com o seu próprio plano do Claude. O Yogurt nunca vê o seu login.</p>
+          </div>}
+      </div>
     </>
   )
 }
