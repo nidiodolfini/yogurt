@@ -1,4 +1,5 @@
 import { isLocale, LOCALES } from '../../shared/i18n'
+import { SPOKEN } from '../../shared/spoken'
 import { MAX_TERM, MAX_TERMS } from '../../shared/jargon'
 import { REWRITE_NOTE_MAX } from '../../shared/rewriteNote'
 import { NOTES_MAX } from '../notes'
@@ -48,8 +49,8 @@ export const changeTools: Tool[] = [
   tool('stop_recording', 'Stops the recording. Transcription and summary follow the saved timing choices.', { id }, [], true),
   tool('set_custom_words', `Sets the custom words Yogurt spells right in transcripts and notes (names, products, acronyms), replacing the list: at most ${MAX_TERMS}, each at most ${MAX_TERM} characters. Gives the list kept.`,
     { words: { type: 'array', items: { type: 'string' } } }, ['words'], true),
-  tool('set_spoken_language', 'Sets the language spoken in meetings: "en" (English only, the most accurate for English) or "multi" (any language, heard per meeting).',
-    { language: { type: 'string', enum: ['en', 'multi'] } }, ['language']),
+  tool('set_spoken_language', 'Sets the language spoken in meetings: "en" (English only, the most accurate for English), "pt" (Portuguese only) or "multi" (any language, heard per meeting).',
+    { language: { type: 'string', enum: [...SPOKEN] } }, ['language']),
   tool('set_transcription_timing', 'Sets when future recordings are transcribed.',
     { timing: { type: 'string', enum: ['live', 'after-call', 'manual'] } }, ['timing']),
   tool('set_summary_timing', 'Sets when future recordings are summarized.',
@@ -212,10 +213,10 @@ export function changeHandlers({ d, meetingOf, folderOf, summary, log }: Ctx): R
       return ok({ custom_words: d.app.setJargon(words as string[]) })
     },
     async set_spoken_language(a) {
-      const v = oneOf(a, 'language', ['en', 'multi'] as const)
-      if (!v) throw new Refusal('language is needed: "en" or "multi".')
+      const v = oneOf(a, 'language', SPOKEN)
+      if (!v) throw new Refusal('language is needed: "en", "pt" or "multi".')
       d.app.setSpoken(v)
-      return `Meetings are now heard as ${v === 'en' ? 'English only' : 'any language'}.`
+      return `Meetings are now heard as ${v === 'en' ? 'English only' : v === 'pt' ? 'Portuguese only' : 'any language'}.`
     },
     async set_transcription_timing(a) {
       const value = oneOf(a, 'timing', ['live', 'after-call', 'manual'] as const)
