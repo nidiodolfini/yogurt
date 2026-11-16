@@ -62,7 +62,7 @@ test('a call with no event is named after the app', async () => {
   } finally { await app.close() }
 })
 
-test('the compact start offer follows appearance and dismisses only after twelve idle seconds', async () => {
+test('the compact start offer follows appearance and stays until it is answered', async () => {
   const { app, page } = await launch()
   try {
     await page.evaluate(() => window.yogurt.settings.setTheme('light'))
@@ -78,21 +78,10 @@ test('the compact start offer follows appearance and dismisses only after twelve
     await expect(p.getByTestId('prompt')).toHaveCSS('background-color', 'rgb(41, 41, 43)')
     await p.clock.install(); await p.reload()
     await expect(p.getByTestId('prompt')).toBeVisible()
-    await p.getByTestId('prompt').hover()
-    await expect(p.getByTestId('prompt-countdown')).toHaveCSS('animation-play-state', 'paused')
-    await p.clock.fastForward(20_000)
+    await p.clock.fastForward(120_000)
     expect(p.isClosed()).toBe(false)
-    await p.getByTestId('prompt-take-notes').focus()
-    await p.mouse.move(-10, -10)
-    await p.clock.fastForward(20_000)
-    expect(p.isClosed()).toBe(false)
-    await p.getByTestId('prompt-take-notes').evaluate(el => (el as HTMLElement).blur())
-    await p.clock.fastForward(11_900)
-    expect(p.isClosed()).toBe(false)
-    await p.clock.fastForward(101)
-    await expect.poll(() => p.isClosed()).toBe(true)
     await signals(app, { micApps: [zoom], events: [event()] })
-    expect(app.windows().filter(w => w.url().includes('#prompt'))).toHaveLength(0)
+    expect(app.windows().filter(w => w.url().includes('#prompt'))).toHaveLength(1)
   } finally { await app.close() }
 })
 

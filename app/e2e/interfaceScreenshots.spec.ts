@@ -699,7 +699,7 @@ scene('12', 'Reduce Motion in Ask and the call prompt', async ({ app, page, them
   await prompt.getByTestId('prompt').hover()
   const bar = prompt.getByTestId('prompt-countdown')
   if (after) await expect(bar).toBeHidden()
-  else {
+  else if (await bar.count()) {
     await expect(bar).toBeVisible()
     await bar.evaluate(el => { const animation = el.getAnimations()[0]; animation.pause(); animation.currentTime = 6000 })
   }

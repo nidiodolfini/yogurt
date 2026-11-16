@@ -129,17 +129,9 @@ test('approved compact call card shows the Dock icon and pausing countdown in bo
       if (!before) {
         expect(await prompt.evaluate(() => [innerWidth, innerHeight])).toEqual([381, 60])
         await expect(prompt.locator('.call-prompt-icon')).toBeVisible()
-        const bar = prompt.getByTestId('prompt-countdown')
-        await expect(bar).toHaveCSS('animation-play-state', 'paused')
-        await bar.evaluate(el => { el.getAnimations()[0].currentTime = 3000 })
-        await expect(bar).toHaveCSS('transform', 'matrix(0.75, 0, 0, 1, 0, 0)')
         await expect(prompt.getByTestId('prompt-take-notes')).not.toHaveClass(/primary/)
       }
       await prompt.screenshot({ path: info.outputPath(`call-card-${before ? 'before' : 'after'}-${theme}.png`) })
-    }
-    if (!before) {
-      await prompt.emulateMedia({ reducedMotion: 'reduce' })
-      await expect(prompt.getByTestId('prompt-countdown')).toBeHidden()
     }
   } finally { await app.close() }
 })

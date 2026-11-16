@@ -7,26 +7,14 @@ import { AppIcon } from '../components/Logo'
 /** The small card that offers to take notes when a call starts, and asks whether to stop when it ends. */
 export function Prompt() {
   const [view, setView] = useState<PromptView | null>(null)
-  const [hovered, setHovered] = useState(false)
-  const [focused, setFocused] = useState(false)
-  const [countdown, setCountdown] = useState(0)
   useEffect(() => { void window.yogurt.prompt.state().then(setView) }, [])
-  useEffect(() => {
-    if (view?.kind !== 'start' || hovered || focused) return
-    // The bar and dismissal both restart after the person finishes interacting.
-    setCountdown(cycle => cycle + 1)
-    const timer = setTimeout(() => window.yogurt.prompt.act('close'), 12_000)
-    return () => clearTimeout(timer)
-  }, [view, hovered, focused])
   if (!view) return <div className="h-full bg-bg" />
 
+  // the start card stays until it is answered or the call ends: a timed one was gone before the Meet lobby was through
   const start = view.kind === 'start'
   const name = start && view.app ? t('{app} call', { app: view.app }) : view.title || t('Meeting')
   return (
-    <div data-testid="prompt" data-kind={view.kind} data-paused={hovered || focused} className="call-prompt"
-      onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
-      onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false) }}>
-      {start && <span key={countdown} data-testid="prompt-countdown" className="call-prompt-countdown" aria-hidden="true" />}
+    <div data-testid="prompt" data-kind={view.kind} className="call-prompt">
       <div className="call-prompt-heading">
         <AppIcon className="call-prompt-icon" />
         <div className="min-w-0 flex-1">
