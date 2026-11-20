@@ -83,6 +83,10 @@ describe('enhancePrompt', () => {
   it('says when there are no notes of their own', () => {
     expect(enhancePrompt({ ...base, mine: '  ' })).not.toContain('<notes>')
   })
+  it('asks for the person\'s name in the notes instead of "You", when it is known', () => {
+    expect(enhancePrompt({ ...base, me: 'Nídio' })).toContain('"You" is Nídio: in the notes write that name')
+    expect(enhancePrompt({ ...base, me: '' })).not.toContain('in the notes write that name')
+  })
 })
 
 describe('enhancePrompt: notes that read like a good note-taker wrote them', () => {

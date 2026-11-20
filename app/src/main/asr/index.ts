@@ -286,7 +286,7 @@ export function hookTranscription(p: {
       // whisper, sure of the language (locked on it), hears another one than Apple listens in: back to whisper's own quick readings
       if (locked && s.speech && speechDisagrees(s.speech, lang)) speechOff(s, `whisper heard ${lang}, not ${s.speech}`)
     }
-    const promptOf = () => { const m = p.store.meeting?.(id); return m ? whisperPrompt(meetingWords(m)) : '' }
+    const promptOf = () => { const m = p.store.meeting?.(id); return m ? whisperPrompt(meetingWords(m), whisperLanguage(spokenNow())) : '' }
     if (p.transcriber) { const f = p.transcriber; transcribe = async (c, o) => f(c, (l, n, locked) => hear(l, n, locked), o) }
     // fake mode's stand-in is loaded only in fake mode, so it stays out of what real runs load
     // (the fixtures are in English, so with Parakeet there it reads them in either mode)

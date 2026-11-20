@@ -113,6 +113,12 @@ describe('personal jargon', () => {
       .toBe('Launch. With Ann Lee of Zentrik. We talk about PostHog and SOC 2.')
     expect(whisperPrompt({ ...none, jargon: ['Kubernetes'] })).toBe('We talk about Kubernetes.')
   })
+  it('is said in Portuguese when that is the language whisper is told, and in English for any other', () => {
+    const w = { title: 'Launch', names: ['Ann Lee', 'Igor'], companies: ['Zentrik'], jargon: ['MedSoft', 'homol'] }
+    expect(whisperPrompt(w, 'pt')).toBe('Launch. Com Ann Lee e Igor da Zentrik. Falamos sobre MedSoft e homol.')
+    expect(whisperPrompt({ ...none, companies: ['Zentrik'] }, 'pt')).toBe('Na Zentrik.')
+    expect(whisperPrompt(w, 'de')).toBe(whisperPrompt(w))
+  })
   it('is kept in whisper\'s prompt before names and titles when there is too much to say', () => {
     const names = Array.from({ length: 80 }, (_, i) => `Person Number${i}`)
     const p = whisperPrompt({ title: 'A'.repeat(300), names, companies: ['Zentrik'], jargon: ['PostHog', 'Kubernetes', 'SOC 2'] })

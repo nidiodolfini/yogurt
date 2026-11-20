@@ -172,7 +172,8 @@ export function createWhisperServer(o: Opts) {
     // beam 5, as in the model eval
     // 4 threads, never more than the computer has: with more, ggml's spinning threads made whisper 5 to 200 times slower
     const args = ['-m', o.model, '--host', '127.0.0.1', '--port', String(port), '-t', String(o.threads ?? Math.min(4, availableParallelism()))]
-    if (o.engine !== 'parakeet') args.push('-bs', '5')
+    // -sow: a line is wrapped (at 60 characters) between words, never inside one ("uma ch" / "ave pública")
+    if (o.engine !== 'parakeet') args.push('-bs', '5', '-sow')
     if (o.vadModel && o.engine !== 'parakeet') args.push('--vad', '-vm', o.vadModel)
     if (cpuOnly) args.push('-ng')
     // which model goes in the log too: a report of poor transcripts needs to know if a smaller model was picked (#107)

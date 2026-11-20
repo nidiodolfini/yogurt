@@ -123,6 +123,8 @@ export function enhancePrompt(i: PromptInput): string {
       : `- Write in ${lang}, headings too.`,
     // notes on the parts of a long meeting may say "Them" too, and a count with no transcript yet allows for the longer rule
     peopleRuleFor(!!i.parts || !i.transcript || /^Them: /m.test(i.transcript)),
+    // notes get passed on: there "You" names nobody, and it stays English in notes written in another language
+    ...(i.me ? [`- "You" is ${i.me}: in the notes write that name wherever the rule above says "You".`] : []),
     ...(i.spelling ? [i.spelling] : []),
     '- Markdown only. Start right away with the first "## " topic: no title, no introduction, nothing after the last bullet.',
     '- Notes are about the work: customers, deals and prices, numbers, plans, problems, launches, what each person is working on, what was decided. Leave out what was off topic: small talk, greetings, weekends and trips, hobbies, side projects, jokes, gear, errands and other personal chat, and talk about the call itself. Something personal goes in only if the meeting was about it.',

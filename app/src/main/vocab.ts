@@ -55,15 +55,22 @@ export function meetingWords(m: Pick<Meeting, 'title' | 'titleSource' | 'attende
   return { title, names, companies, ...(jargon.length ? { jargon } : {}) }
 }
 
-const and = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
+/** the prompt's own words, in the language whisper is told to hear: English ones nudge it into English on unclear audio */
+const PROMPT_WORDS: Record<string, { and: string; with: string; of: string; at: string; about: string }> = {
+  en: { and: 'and', with: 'With', of: 'of', at: 'At', about: 'We talk about' },
+  pt: { and: 'e', with: 'Com', of: 'da', at: 'Na', about: 'Falamos sobre' },
+}
 
 /** whisper reads at most about 220 tokens of prompt */
 const PROMPT_CHARS = 500
 
 /**
  * Sentences give the speech model context that a bare word list does not. Empty when there is nothing to say.
+ * language: the one whisper is told (shared/spoken.ts whisperLanguage); English when it detects or has no words here.
  */
-export function whisperPrompt(w: MeetingWords): string {
+export function whisperPrompt(w: MeetingWords, language?: string): string {
+  const say = PROMPT_WORDS[language ?? ''] ?? PROMPT_WORDS.en
+  const and = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${say.and} ${xs.at(-1)}`)
   let title = w.title.slice(0, 150).replace(/[.\s]+$/, '')
   let names = w.names.slice(0, 12)
   let companies = w.companies.slice(0, 4)
@@ -71,8 +78,8 @@ export function whisperPrompt(w: MeetingWords): string {
   const said = new Set([...names, ...companies].map((x) => x.toLowerCase()))
   let jargon = (w.jargon ?? []).filter((x) => !said.has(x.toLowerCase()))
   const build = () => {
-    const who = names.length ? `With ${and(names)}${companies.length ? ` of ${and(companies)}` : ''}.` : companies.length ? `At ${and(companies)}.` : ''
-    return [title && `${title}.`, who, jargon.length ? `We talk about ${and(jargon)}.` : ''].filter(Boolean).join(' ')
+    const who = names.length ? `${say.with} ${and(names)}${companies.length ? ` ${say.of} ${and(companies)}` : ''}.` : companies.length ? `${say.at} ${and(companies)}.` : ''
+    return [title && `${title}.`, who, jargon.length ? `${say.about} ${and(jargon)}.` : ''].filter(Boolean).join(' ')
   }
   while (build().length > PROMPT_CHARS && names.length) names = names.slice(0, -1)
   while (build().length > PROMPT_CHARS && companies.length) companies = companies.slice(0, -1)
