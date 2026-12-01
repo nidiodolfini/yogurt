@@ -1,7 +1,8 @@
-import { _electron as electron, expect, test } from '@playwright/test'
+import { _electron as electron, expect, test, type Page } from '@playwright/test'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { openFromCorner } from './cornerNavigation'
 
 const main = join(import.meta.dirname, '../out/main/index.js')
 
@@ -12,6 +13,15 @@ async function launch(userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))) {
   return { app, page, userData }
 }
 const saved = (dir: string) => JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8'))
+// Settings has pages: Claude is with the connections, and the line saying everything stays on this computer (the one
+// with the lock) is on the storage page, under the line about the Trash
+const claudePage = (page: Page) => page.getByTestId('settings-nav-connections').click()
+async function staysHere(page: Page, said: boolean) {
+  await page.getByTestId('settings-nav-storage').click()
+  await expect(page.locator('.settings-privacy').first()).toBeVisible()
+  await expect(page.locator('.settings-privacy:has(svg)')).toHaveCount(said ? 1 : 0)
+  await claudePage(page)
+}
 
 // the key is only ever saved encrypted by the computer; a Linux runner without a keyring has nothing to encrypt it with
 test.skip(process.platform === 'linux', 'needs the computer\'s own encryption')
@@ -20,16 +30,15 @@ test('Claude: off until picked, the key saved encrypted and never shown again, t
   const a = await launch()
   try {
     const { page } = a
-    await page.getByTestId('settings-open').click()
+    await openFromCorner(page, 'settings-open', 'connections')
     const via = page.getByTestId('settings-claude-via')
-    const stays = page.locator('.settings-privacy')
     await expect(via).toHaveValue('off')
-    await expect(stays).toBeVisible()
+    await staysHere(page, true)
 
     // an API key picked with none saved: the local model still writes the notes, so everything still stays here
     await via.selectOption('api')
     await expect(page.getByTestId('settings-claude-key-status')).toHaveAttribute('data-has-key', 'false')
-    await expect(stays).toBeVisible()
+    await staysHere(page, true)
 
     const key = page.getByTestId('settings-claude-key')
     await key.fill('sk-ant-e2e-secret')
@@ -37,7 +46,7 @@ test('Claude: off until picked, the key saved encrypted and never shown again, t
     await expect(page.getByTestId('settings-claude-key-status')).toHaveAttribute('data-has-key', 'true')
     await expect(key).toHaveValue('')
     // Claude writes the notes now: Settings no longer says everything stays on this computer
-    await expect(stays).toHaveCount(0)
+    await staysHere(page, false)
 
     const file = saved(a.userData)
     expect(file.claude).toBe('api')
@@ -53,21 +62,21 @@ test('Claude: off until picked, the key saved encrypted and never shown again, t
   const b = await launch(a.userData)
   try {
     const { page } = b
-    await page.getByTestId('settings-open').click()
+    await openFromCorner(page, 'settings-open', 'connections')
     await expect(page.getByTestId('settings-claude-via')).toHaveValue('api')
     await expect(page.getByTestId('settings-claude-key-status')).toHaveAttribute('data-has-key', 'true')
 
     await page.getByTestId('settings-claude-forget').click()
     await expect(page.getByTestId('settings-claude-key-status')).toHaveAttribute('data-has-key', 'false')
     await expect.poll(() => saved(b.userData).claudeKey).toBeUndefined()
-    await expect(page.locator('.settings-privacy')).toBeVisible()
+    await staysHere(page, true)
 
     await page.getByTestId('settings-claude-via').selectOption('cli')
     await expect.poll(() => saved(b.userData).claude).toBe('cli')
-    await expect(page.locator('.settings-privacy')).toHaveCount(0)
+    await staysHere(page, false)
 
     await page.getByTestId('settings-claude-via').selectOption('off')
     await expect.poll(() => saved(b.userData).claude).toBeUndefined()
-    await expect(page.locator('.settings-privacy')).toBeVisible()
+    await staysHere(page, true)
   } finally { await b.app.close() }
 })
