@@ -1,7 +1,9 @@
 //! Linux: who records from a microphone (PulseAudio, or PipeWire through pipewire-pulse), running programs (/proc)
 //! and window titles (X11 / XWayland). Yogurt runs under XWayland, so it sees other XWayland and X11 windows; a
-//! browser running as a native Wayland client has no title here (null), and so no browser-call offer.
+//! browser running as a native Wayland client is asked of KWin on a KDE desktop (kwin.rs). On another Wayland desktop
+//! it has no title here (null), and so no browser-call offer.
 
+use crate::kwin;
 use crate::parse::{self, MicApp, Stream};
 use libpulse_binding as pulse;
 use pulse::callbacks::ListResult;
@@ -130,8 +132,21 @@ fn prop_text(conn: &impl Connection, window: Window, property: Atom, kind: impl 
     (!r.value.is_empty()).then(|| String::from_utf8_lossy(&r.value).into_owned())
 }
 
-/** The app's active window title, else its topmost one, from the window manager's client list */
+/** The app's active window title, else its topmost one: from X11, else from KWin for a native Wayland app */
 pub fn window_title(id: &str) -> Option<String> {
+    x11_title(id).or_else(|| kwin_title(id))
+}
+
+/** The same choice among KWin's own windows, which X11 does not list (kwin.rs) */
+fn kwin_title(id: &str) -> Option<String> {
+    let windows = kwin::windows()?;
+    let found: Vec<(u64, bool, String)> =
+        windows.iter().enumerate().map(|(i, (pid, title, _))| (i as u64, names_of(*pid).iter().any(|n| n == id), title.clone())).collect();
+    parse::pick_window(&found, windows.iter().position(|w| w.2).map(|i| i as u64))
+}
+
+/** From the window manager's client list */
+fn x11_title(id: &str) -> Option<String> {
     let (conn, screen) = x11rb::connect(None).ok()?;
     let root = conn.setup().roots.get(screen)?.root;
     let net_pid = atom(&conn, b"_NET_WM_PID")?;

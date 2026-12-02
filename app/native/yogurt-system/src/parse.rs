@@ -102,6 +102,11 @@ pub fn pick_window(windows: &[(u64, bool, String)], active: Option<u64>) -> Opti
 
 // ---- Linux ----
 
+/** KWin's windows as its script sends them (kwin.rs): [[pid, title, active], ...] bottom first. Returned top first. */
+pub fn kwin_windows(json: &str) -> Vec<(u32, String, bool)> {
+    serde_json::from_str::<Vec<(u32, String, bool)>>(json).unwrap_or_default().into_iter().rev().collect()
+}
+
 /** A PulseAudio (or PipeWire's pulse server) recording stream, with the properties that name its app */
 #[derive(Debug, Clone, Default)]
 pub struct Stream {
@@ -296,6 +301,17 @@ mod tests {
         assert_eq!(pick_window(&w, Some(1)).as_deref(), Some("Inbox"));
         assert_eq!(pick_window(&w, None).as_deref(), Some("Inbox"));
         assert_eq!(pick_window(&w[..2], None), None);
+    }
+
+    #[test]
+    fn kwin_windows_come_back_top_first() {
+        let w = kwin_windows(r#"[[10,"Panel",false],[20,"Inbox - Brave",false],[20,"Meet - abc-defg-hij - Brave",true]]"#);
+        assert_eq!(w, vec![(20, "Meet - abc-defg-hij - Brave".to_string(), true), (20, "Inbox - Brave".to_string(), false), (10, "Panel".to_string(), false)]);
+        // top first is what pick_window reads: the active window when it is the app's, else the topmost
+        let found: Vec<(u64, bool, String)> = w.iter().enumerate().map(|(i, (pid, title, _))| (i as u64, *pid == 20, title.clone())).collect();
+        assert_eq!(pick_window(&found, w.iter().position(|x| x.2).map(|i| i as u64)).as_deref(), Some("Meet - abc-defg-hij - Brave"));
+        assert_eq!(pick_window(&found[1..], None).as_deref(), Some("Inbox - Brave"));
+        assert!(kwin_windows("not what the script sends").is_empty());
     }
 
     #[test]
