@@ -46,6 +46,7 @@ import { logToFile, watchMainThread } from './log'
 import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, callOnMic, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
+import { spellcheckLanguages } from './spellcheck'
 import { onLanguage, setLanguage, t } from '../shared/i18n'
 import bundledCatalog from '../../../catalog/catalog.json'
 import licenses from '../../../catalog/licenses.json'
@@ -803,6 +804,13 @@ function startDetection(refreshCalendarLinks: () => void, mics: ReturnType<typeo
   }
 }
 
+/** Windows and Linux: the spellchecker reads the languages this person writes in (spellcheck.ts); a Mac's needs no telling */
+function applySpellcheck() {
+  const s = loadSettings(join(userDataDir(), 'settings.json'))
+  const languages = spellcheckLanguages({ system: app.getPreferredSystemLanguages(), ui: localeOf(s, systemLocale()), spoken: spokenSetting(s) }, session.defaultSession.availableSpellCheckerLanguages)
+  if (languages.length) session.defaultSession.setSpellCheckerLanguages(languages)
+}
+
 app.whenReady().then(() => {
   if (!primary) return
   // Apply the saved icon before startup work or any window can show the bundle icon.
@@ -842,6 +850,8 @@ app.whenReady().then(() => {
   const recordingNow = () => shareGuard.recording(!!activeMeeting())
   onMeetingStart(recordingNow); onMeetingStop(recordingNow)
   setLanguage(localeOf(settings, systemLocale()))
+  applySpellcheck()
+  onLanguage(applySpellcheck)
   updateMainMenu = installAppMenu(() => win, showMain, process.platform, () => hideYogurt({
     pill: () => pillInBackground(), windows: () => BrowserWindow.getAllWindows(), isPill: (w) => isPillWindow(w), appHide: () => app.hide(),
   }), openSettings)
@@ -900,7 +910,7 @@ app.whenReady().then(() => {
       return true
     },
     slowStartMs: isFake() ? Number(process.env.YOGURT_FAKE_BOOT_MS ?? 0) : 0,
-    onSpoken: () => { spokenChanged(); if (wantsWhisper()) setup.wantWhisper(); if (cohereWanted()) setup.wantCohere() },
+    onSpoken: () => { spokenChanged(); applySpellcheck(); if (wantsWhisper()) setup.wantWhisper(); if (cohereWanted()) setup.wantCohere() },
   })
   // Music and Spotify pause while a meeting records, and play again after
   const media = createMedia({ helper: runHelper })
