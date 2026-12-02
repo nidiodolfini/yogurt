@@ -20,6 +20,8 @@ mod atspi;
 #[cfg(target_os = "linux")]
 mod calls;
 #[cfg(target_os = "linux")]
+mod kwin;
+#[cfg(target_os = "linux")]
 mod linux;
 #[cfg(windows)]
 mod clipboard;
