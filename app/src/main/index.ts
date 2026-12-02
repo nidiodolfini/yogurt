@@ -31,6 +31,7 @@ import { logToFile } from './log'
 import { claudeVia, detectsMeetings, includesRecordingCredit, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
+import { spellcheckLanguages } from './spellcheck'
 import { language as uiLanguage, onLanguage, setLanguage, t } from '../shared/i18n'
 import bundledCatalog from '../../../catalog/catalog.json'
 import licenses from '../../../catalog/licenses.json'
@@ -619,6 +620,13 @@ function startDetection() {
   }
 }
 
+/** Windows and Linux: the spellchecker reads the languages this person writes in (spellcheck.ts); a Mac's needs no telling */
+function applySpellcheck() {
+  const s = loadSettings(join(userDataDir(), 'settings.json'))
+  const languages = spellcheckLanguages({ system: app.getPreferredSystemLanguages(), ui: localeOf(s, systemLocale()), spoken: spokenSetting(s) }, session.defaultSession.availableSpellCheckerLanguages)
+  if (languages.length) session.defaultSession.setSpellCheckerLanguages(languages)
+}
+
 app.whenReady().then(() => {
   if (!primary) return
   console.info('APP', `trusting ${systemCerts} certificates from the system on top of the built-in ones`)
@@ -644,6 +652,8 @@ app.whenReady().then(() => {
   // the theme picked in Settings; the system's when none
   nativeTheme.themeSource = settings.theme ?? 'system'
   setLanguage(localeOf(settings, systemLocale()))
+  applySpellcheck()
+  onLanguage(applySpellcheck)
   updateMainMenu = installAppMenu(() => win, showMain, process.platform)
   // the interface language's generic titles, so one Yogurt gave in that language is known as generic
   const generic = () => setGenericTitles({ meeting: t('Meeting'), appCall: t('{app} call', { app: '\u0000' }) })
@@ -686,7 +696,7 @@ app.whenReady().then(() => {
       return true
     },
     slowStartMs: isFake() ? Number(process.env.YOGURT_FAKE_BOOT_MS ?? 0) : 0,
-    onSpoken: () => { spokenChanged(); if (wantsWhisper()) setup.wantWhisper() },
+    onSpoken: () => { spokenChanged(); applySpellcheck(); if (wantsWhisper()) setup.wantWhisper() },
     // Claude turned on: what waited for the local model to download can be written now
     onClaude: () => { queue.modelArrived(); conversations.refresh() },
   })
