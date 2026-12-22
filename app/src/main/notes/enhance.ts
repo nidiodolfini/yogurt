@@ -161,6 +161,8 @@ export function enhancePrompt(i: PromptInput): string {
       : `- Write in ${lang}, headings too.`,
     // notes on the parts of a long meeting may say "Them" too, and a count with no transcript yet allows for the longer rule
     peopleRuleFor(!!i.parts || !i.transcript || /^Them: /m.test(i.transcript), !!i.parts || !i.transcript || /^Speaker \d+: /m.test(i.transcript)),
+    // notes get passed on: there "You" names nobody, and it stays English in notes written in another language
+    ...(i.me ? [`- "You" is ${i.me}: in the notes write that name wherever the rule above says "You".`] : []),
     ...(i.spelling ? [i.spelling] : []),
   ]
   return [...start, ...templateRules(i.template, { mine: !!mine, noYou, language: i.summaryLanguage ? 'the same language as the rest of the notes' : lang }), ...rewriteInstruction(i.note)].join('\n')

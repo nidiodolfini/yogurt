@@ -39,6 +39,10 @@ describe('enhancePrompt', () => {
   const base = { title: 'Launch sync', attendees: [{ name: 'Maya Chen', email: null }], mine: '- ship Tuesday\n- pricing?', transcript: 'You: Hi.\nMaya Chen: Hello.', language: 'Spanish' }
   // Granola comparisons and a blind eval of 10 real meetings (12-08): invented "Decided:" lines, figures and acronyms made
   // people were the summary's worst errors. These rules halved invented facts without naming anyone more often
+  it('asks for the person\'s name in the notes instead of "You", when it is known', () => {
+    expect(enhancePrompt({ ...base, me: 'Nídio' })).toContain('"You" is Nídio: in the notes write that name')
+    expect(enhancePrompt({ ...base, me: '' })).not.toContain('in the notes write that name')
+  })
   it('asks for decisions only where someone decided, exact numbers, acronyms as said, and only future next steps', () => {
     const p = enhancePrompt(base)
     expect(p).toContain('Write "Decided:" only when the transcript has someone clearly deciding or agreeing to it')
