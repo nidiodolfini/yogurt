@@ -47,7 +47,7 @@ type Session = { abort: AbortController; complete?: () => boolean; pipeline: Pip
   speech?: string | null
   micQuickAfterFinal?: boolean
   /** Live input only: saved-file transcription must never influence call detection. */
-  live?: { quietSince: number; mic: MicInput; micFrom?: number; frames: Partial<Record<Track, number>> } }
+  live?: { quietSince: number; /** the other side alone: the person's own voice does not restart it */ themQuietSince: number; mic: MicInput; micFrom?: number; frames: Partial<Record<Track, number>> } }
 
 /**
  * The saved transcript comes from whisper; Apple's words are the live view. Languages listed here are the ones where Apple's
@@ -133,14 +133,19 @@ export const forgetParakeetTrouble = (): void => { parakeetTrouble = null; coher
 const servers = new Map<Slot, { srv: WhisperServer; key: string }>()
 const sessions = new Map<string, Session>()
 let deferredInput: { id: string; live: NonNullable<Session['live']> } | undefined
-/** Unknown, stale or paused input is not evidence that a conversation ended. */
-export function liveSilentMs(id: string, now = Date.now()): number {
+/** a voice was heard on a track (none given: a gap, restart or pause, which restarts both): the quiet minute starts again */
+const restartQuiet = (live: NonNullable<Session['live']>, track?: Track, now = Date.now()): void => { live.quietSince = now; if (track !== 'me') live.themQuietSince = now }
+/**
+ * Unknown, stale or paused input is not evidence that a conversation ended. `them`: how long the other side alone has
+ * been quiet, for a call whose app has left the mic (what the person says after hanging up is no part of the call).
+ */
+export function liveSilentMs(id: string, now = Date.now(), them = false): number {
   const s = sessions.get(id)
   const live = s?.pipeline ? s.live : deferredInput?.id === id ? deferredInput.live : undefined
   if (!live || recordingPaused(id)) return 0
-  const tracks: Track[] = live.micFrom === Infinity ? ['them'] : ['me', 'them']
+  const tracks: Track[] = them || live.micFrom === Infinity ? ['them'] : ['me', 'them']
   if (tracks.some(track => now - (live.frames[track] ?? -Infinity) > 3000)) return 0
-  return Math.max(0, now - live.quietSince)
+  return Math.max(0, now - (them ? live.themQuietSince : live.quietSince))
 }
 
 /** language: a fixed code instead of the spoken setting; null explicitly selects Auto. */
@@ -546,10 +551,10 @@ export function hookTranscription(p: {
         try { if(options?.save) options.save(segs); else p.store.addSegments(segs) } catch (e) { saveFailed = true; throw e }
         if (segs.some(s => s.hidden)) p.refresh?.(id)
       }, emit: options?.save ? () => {} : seg => {
-        if (s.live && seg.text.trim()) s.live.quietSince = Date.now()
+        if (s.live && seg.text.trim()) restartQuiet(s.live, seg.track)
         p.send(seg)
       }, emitPartial: options?.save || !p.sendPartial ? undefined : part => {
-        if (s.live && part.text.trim()) s.live.quietSince = Date.now()
+        if (s.live && part.text.trim()) restartQuiet(s.live, part.track)
         p.sendPartial?.(part)
         if (part.track === 'me' && s.micQuickAfterFinal !== undefined && !part.words?.length) micQuickReads(s, s.micQuickAfterFinal)
       }, holdMs: p.holdMs, extraWaitMs: p.extraWaitMs, onWarn: warnOnce,
@@ -589,7 +594,7 @@ export function hookTranscription(p: {
   const offCapture = onCaptureStart((c, meetingId) => {
     const s = p.store.meeting?.(meetingId)?.transcriptionDeferred ? undefined : open(meetingId)
     const previous = s?.live ?? (deferredInput?.id === meetingId ? deferredInput.live : undefined)
-    const live: NonNullable<Session['live']> = { quietSince: Date.now(), mic: previous?.mic ?? new MicInput(), micFrom: previous?.micFrom, frames: {} }
+    const live: NonNullable<Session['live']> = { quietSince: Date.now(), themQuietSince: Date.now(), mic: previous?.mic ?? new MicInput(), micFrom: previous?.micFrom, frames: {} }
     if (s) s.live = live
     else deferredInput = { id: meetingId, live }
     const current = () => (s ? s.live : deferredInput?.live) === live
@@ -598,7 +603,7 @@ export function hookTranscription(p: {
     c.on('mic-boundary', ({ muted, ms }) => {
       if (!current()) return
       live.micFrom = muted ? Infinity : ms
-      live.quietSince = Date.now()
+      restartQuiet(live, 'me')
       if (!s) return
       live.mic.boundary(muted, ms, silence)
       if (muted) {
@@ -612,10 +617,12 @@ export function hookTranscription(p: {
     c.on('pcm', (track, ms, samples) => {
       if (!current() || !samples.length || (track === 'me' && ms < (live.micFrom ?? 0))) return
       s?.pipeline?.push(track, ms, samples)
-      const talking = s ? s.pipeline?.talking('me') || s.pipeline?.talking('them') : hasVoice(samples, floors[track])
+      const voice = !s && hasVoice(samples, floors[track])
       const now = Date.now()
       // A gap, restart or pause must earn a new quiet minute, not count missing audio as silence.
-      if (now - (live.frames[track] ?? -Infinity) > 3000 || recordingPaused(meetingId) || talking) live.quietSince = now
+      if (now - (live.frames[track] ?? -Infinity) > 3000 || recordingPaused(meetingId)) restartQuiet(live, undefined, now)
+      else if (s ? s.pipeline?.talking('them') : voice && track === 'them') restartQuiet(live, 'them', now)
+      else if (s ? s.pipeline?.talking('me') : voice) restartQuiet(live, 'me', now)
       live.frames[track] = now
     })
     if (!s) {
@@ -647,7 +654,7 @@ export function hookTranscription(p: {
     c.on('speech', (f) => {
       if (s.live !== live || (f.track === 'me' && f.startMs < (live.micFrom ?? 0))) return
       heardSpeech = true
-      if (s.live && f.text.trim()) s.live.quietSince = Date.now()
+      if (s.live && f.text.trim()) restartQuiet(s.live, f.track)
       if (!s.speech || !s.pipeline) return
       const saves = APPLE_FINALS_LANGUAGES.has(s.speech.split('-')[0])
       if (f.final && saves) s.pipeline.speechLines(f.track, [{ track: f.track, startMs: Math.round(f.startMs), endMs: Math.round(f.endMs), text: f.text }])

@@ -935,8 +935,11 @@ describe('live silence for call detection', () => {
       quiet(601)
       expect(liveSilentMs(m.id)).toBe(60_000)
       frame('me'); expect(liveSilentMs(m.id)).toBe(0)
+      // the person's own voice leaves the other side's quiet running: it is what counts once the call app is off the mic
+      expect(liveSilentMs(m.id, now, true)).toBeGreaterThanOrEqual(60_000)
       quiet(620); expect(liveSilentMs(m.id)).toBeGreaterThanOrEqual(60_000)
       frame('them'); expect(liveSilentMs(m.id)).toBe(0)
+      expect(liveSilentMs(m.id, now, true)).toBe(0)
       quiet(620)
       expect(setRecordingPaused(m.id, true)).toBe(true)
       quiet(620); expect(liveSilentMs(m.id)).toBe(0)
