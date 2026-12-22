@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds this fork's Yogurt on CachyOS (or any Arch) into app/dist/Yogurt-linux-x86_64.AppImage.
 #
-#   first time:  git clone -b claude-provider https://github.com/nidiodolfini/yogurt.git ~/yogurt && sh ~/yogurt/cachyos.sh
+#   first time:  git clone -b claude-provider-0.3.124 https://github.com/nidiodolfini/yogurt.git ~/yogurt && sh ~/yogurt/cachyos.sh
 #   afterwards:  git -C ~/yogurt pull && sh ~/yogurt/cachyos.sh
 #
 # Clone into a path with no spaces: Electron's sandbox can't start from one (docs/building.md).
