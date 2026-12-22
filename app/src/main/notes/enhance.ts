@@ -18,6 +18,8 @@ export { tidyNotes } from './tidy'
 export type Llm = {
   /** tokens the loaded model can read at once */
   contextSize: number
+  /** a large model (Claude): the notes prompt asks it for more than a small local model can be trusted with (enhancePrompt) */
+  thorough?: boolean
   agent?: import('../library/agent').AgentModel['turn']
   /** tokens in each text, by the loaded model's own tokenizer */
   count(texts: string[]): Promise<number[]>
@@ -73,6 +75,8 @@ type PromptInput = {
   revision?: string[]
   summaryLanguage?: string
   /** the person who recorded it, so the invite's other person is known */
+  /** the writer is a large model (Llm.thorough) */
+  thorough?: boolean
   me?: string
   /** how long the meeting was */
   minutes?: number
@@ -169,6 +173,14 @@ export function enhancePrompt(i: PromptInput): string {
       '- Their notes steer these: what they flagged gets a "## " topic or a bullet of its own, and facts they typed that the transcript lacks go in, in the topic they belong to.',
       '- Write it all in your own words and in the shape below, blended into the topics: never copy their lines, labels (like "GOAL", "WHO" or "CLOSE"), headings or numbering, and never give their notes a section of their own.',
       '- Their notes can be a plan or a script made before the meeting: a question or step in it goes in only if the transcript shows it was asked or done, with what came of it.',
+    ] : []),
+    // a small local model follows these badly (it invents the "why", and "fixes" words that were right), so only a large one gets them
+    ...(i.thorough ? [
+      '- The transcript was written by speech recognition, which mishears names, products, numbers and technical words. Where the rest of the meeting, the people invited or the typed notes make clear what was really said, write that. Where it stays unclear, leave the doubtful word out rather than guess.',
+      '- Go deeper than a summary: under a point, "  - " bullets with the reasoning, the options that were weighed and why one was dropped, and the exact numbers, dates and names.',
+      '- Every decision says who made it and why, as "Decided: …" in its topic.',
+      `- Before the next steps, "## Open questions" (in ${i.summaryLanguage ? 'the same language as the rest of the notes' : lang}) only if something was left unanswered or unresolved: one bullet each, with who needs to answer it when that was said. Otherwise leave the section out.`,
+      '- The next steps include what someone took on in passing ("I\'ll check", "let me send that"), and what a step waits on when that was said.',
     ] : []),
     '- Use only what was said or typed. Never make anything up.',
     `- Last, "## Next steps" (in ${i.summaryLanguage ? 'the same language as the rest of the notes' : lang}) only if someone said they would do something after the meeting: one bullet each, as "- **Name:** what they will do, by when" (when only if it was said),${noYou ? '' : ' "**You:**" for the person these notes are for,'} plain words for someone without a name, like "**The designer:**". Leave out jokes, personal errands and what was already done during the meeting. Otherwise leave the section out.`,
@@ -466,7 +478,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   const revision = blocks && revisionInstruction(blocks)
   // Leave room for the chat wrapper as well as the answer when revising.
   const promptBudget = llm.contextSize - NOTES_TOKENS - (blocks ? 64 : 0)
-  const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
+  const base = { thorough: llm.thorough, note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
   const segments = input.words ? input.segments.map((x) => ({ ...x, text: respell(x.text, input.words!) })) : input.segments
   const times: TimedText[] = []
   let transcript = transcriptText(segments, onReading ? times : undefined)
