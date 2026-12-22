@@ -17,8 +17,8 @@ export type WatchDeps = {
   askStop(m: Meeting): void
   /** take down whichever card is up */
   hide(): void
-  /** ms both tracks have been quiet; capture plugs in later (0 until then) */
-  silentMs?(): number
+  /** ms both tracks have been quiet (`them`: the other side's alone); capture plugs in later (0 until then) */
+  silentMs?(them?: boolean): number
   /** stop the recording because its call ended (no question asked) */
   autoStop?(m: Meeting): void
   /** the "Stop recording when the call ends" setting; off or missing: ask instead */
@@ -189,7 +189,9 @@ export class Watcher {
     // Without a bound call app there is no mic-loss evidence to ask about.
     const using = !m.app || onMic
     if (using) r.lastMic = now
-    const silentMs = this.d.silentMs?.() ?? 0
+    // the call app off the mic: what the person says is no longer in the call, so only the other side's quiet counts
+    // (a word said, or a key hit, after hanging up started the quiet minute again and the recording went on)
+    const silentMs = this.d.silentMs?.(!using) ?? 0
     // A call window with people seen, then gone: the call ended, whatever the mic says (Zoom can keep it). That is no
     // pre-join screen letting go of the mic, so it ends a recording started by hand too.
     const win = m.app ? this.d.callWindow?.(m.id) ?? null : null

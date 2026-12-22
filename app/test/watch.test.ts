@@ -12,13 +12,15 @@ let reading: Reading
 let active: Meeting | null
 let log: string[]
 let silent = 0
+/** the other side's quiet alone, when a test tells them apart */
+let themSilent: number | undefined
 let w: Watcher
 let auto = true
 const autoWatcher = () => new Watcher({
   read: async () => reading, now: () => clock, active: () => active,
   bindApp: (_id, app) => (active = { ...active!, app }),
   offer: (p) => log.push('offer:' + p.key), askStop: () => log.push('stop'), hide: () => log.push('hide'),
-  silentMs: () => silent,
+  silentMs: (them) => (them && themSilent !== undefined ? themSilent : silent),
   autoStop: (m) => log.push('auto:' + m.id), autoStopOn: () => auto,
 })
 
@@ -26,7 +28,7 @@ const ev = (o: Partial<CalEvent> = {}): CalEvent => ({ id: 'e1', title: 'Review'
 const meeting = (o: Partial<Meeting> = {}): Meeting => ({ id: 'm1', title: 'Review', startedAt: clock, endedAt: null, eventId: null, app: 'Zoom', attendees: [], state: 'recording', language: null, titleSource: 'generic', ...o })
 
 beforeEach(() => {
-  clock = 1_000_000_000_000; reading = { micApps: [], events: [] }; active = null; log = []; silent = 0
+  clock = 1_000_000_000_000; reading = { micApps: [], events: [] }; active = null; log = []; silent = 0; themSilent = undefined
   w = new Watcher({
     read: async () => reading, now: () => clock, active: () => active,
     bindApp: (_id, app) => (active = { ...active!, app }),
@@ -256,6 +258,20 @@ describe('stops by itself when the call ends', () => {
     expect(log).toEqual([])
     clock += 1_000; await w.tick(); await w.tick()
     expect(log).toEqual(['auto:m1'])
+  })
+  it('the person talks on after hanging up: off the mic, only the other side has to be quiet', async () => {
+    silent = 0; themSilent = 60_000
+    reading = { micApps: [zoom], events: [] }; await w.tick()
+    reading = { micApps: [], events: [] }
+    clock += 4_000; await w.tick()
+    expect(log).toEqual(['auto:m1'])
+  })
+  it('the other side still talking keeps it going, with the app off the mic', async () => {
+    silent = 0; themSilent = 59_999
+    reading = { micApps: [zoom], events: [] }; await w.tick()
+    reading = { micApps: [], events: [] }
+    clock += MIN; await w.tick()
+    expect(log).toEqual([])
   })
   it('a recording started from the card counts the call it was offered for, even if the mic is gone by its first look', async () => {
     active = null
