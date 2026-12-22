@@ -62,7 +62,7 @@ test('a call with no event is named after the app', async () => {
   } finally { await app.close() }
 })
 
-test('the compact start offer follows appearance and stays open after interaction', async () => {
+test('the compact start offer follows appearance and stays until it is answered', async () => {
   const { app, page } = await launch()
   try {
     await page.evaluate(() => window.yogurt.settings.setTheme('light'))
@@ -78,40 +78,12 @@ test('the compact start offer follows appearance and stays open after interactio
     await expect(p.getByTestId('prompt')).toHaveCSS('background-color', 'rgb(41, 41, 43)')
     await p.clock.install(); await p.reload()
     await expect(p.getByTestId('prompt')).toBeVisible()
-    await p.getByTestId('prompt').hover()
-    await expect(p.getByTestId('prompt-countdown')).toHaveCSS('animation-play-state', 'paused')
-    await p.clock.fastForward(20_000)
+    await p.clock.fastForward(120_000)
     expect(p.isClosed()).toBe(false)
-    await p.getByTestId('prompt-take-notes').focus()
-    await p.mouse.move(-10, -10)
-    await p.clock.fastForward(20_000)
-    expect(p.isClosed()).toBe(false)
-    await p.getByTestId('prompt-take-notes').evaluate(el => (el as HTMLElement).blur())
-    await p.clock.fastForward(60_000)
-    expect(p.isClosed()).toBe(false)
-    await expect(p.getByTestId('prompt')).toHaveAttribute('data-paused', 'true')
-    await expect(p.getByTestId('prompt-countdown')).toHaveCSS('opacity', '0')
+    await expect(p.getByTestId('prompt-countdown')).toHaveCount(0)
     await p.getByTestId('prompt-close').click()
     await expect.poll(() => p.isClosed()).toBe(true)
     await signals(app, { micApps: [zoom], events: [event()] })
-    expect(app.windows().filter(w => w.url().includes('#prompt'))).toHaveLength(0)
-  } finally { await app.close() }
-})
-
-test('an untouched start offer dismisses after twelve seconds and stays quiet for that meeting', async () => {
-  const { app } = await launch()
-  try {
-    const ev = event()
-    await signals(app, { micApps: [zoom], events: [ev] })
-    const p = await card(app)
-    await p.mouse.move(-10, -10)
-    await p.clock.install({ time: 0 }); await p.clock.pauseAt(60_000); await p.reload()
-    await expect(p.getByTestId('prompt')).toHaveAttribute('data-paused', 'false')
-    await p.clock.fastForward(11_999)
-    expect(p.isClosed()).toBe(false)
-    await p.clock.fastForward(1)
-    await expect.poll(() => p.isClosed()).toBe(true)
-    await signals(app, { micApps: [zoom], events: [ev] })
     expect(app.windows().filter(w => w.url().includes('#prompt'))).toHaveLength(0)
   } finally { await app.close() }
 })

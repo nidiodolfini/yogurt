@@ -39,27 +39,15 @@ function find(tree: any, testid: string): ReactElement<any> | undefined {
   for (const child of [tree.props?.children].flat(Infinity)) { const found = find(child, testid); if (found) return found }
 }
 
-it.each(['onPointerEnter', 'onFocusCapture'] as const)('%s permanently cancels dismissal even before the next render, without leave/blur restarting it', handler => {
-  const h = hooks(), onAction = vi.fn()
-  let tree = h.render(() => PromptCard({ view: start, onAction }))
-  vi.advanceTimersByTime(11_999)
-  tree.props[handler]()
-  vi.advanceTimersByTime(1) // synchronous cancellation, before React renders pinned=true
-  tree = h.render(() => PromptCard({ view: { ...start }, onAction }))
-  expect(tree.props['data-paused']).toBe(true)
-  tree.props.onPointerLeave?.(); tree.props.onBlurCapture?.()
-  vi.advanceTimersByTime(90_000)
-  expect(onAction).not.toHaveBeenCalled()
-  expect(find(tree, 'prompt-countdown')).toBeDefined()
-  h.unmount()
-})
-
-it('dismisses an untouched offer once after 12 seconds without restarting on a rerender', () => {
+it('the offer stays until it is answered, however long that takes', () => {
   const h = hooks(), onAction = vi.fn()
   h.render(() => PromptCard({ view: start, onAction }))
-  vi.advanceTimersByTime(11_000)
-  h.render(() => PromptCard({ view: { ...start }, onAction: action => onAction(action) }))
-  vi.advanceTimersByTime(1000)
+  vi.advanceTimersByTime(10 * 60_000)
+  const tree = h.render(() => PromptCard({ view: { ...start }, onAction }))
+  expect(find(tree, 'prompt-countdown')).toBeUndefined()
+  expect(onAction).not.toHaveBeenCalled()
+  expect(vi.getTimerCount()).toBe(0)
+  find(tree, 'prompt-close')!.props.onClick()
   expect(onAction).toHaveBeenCalledExactlyOnceWith('close')
   h.unmount()
 })
@@ -78,16 +66,12 @@ it('the reminder remains through 3m, 2m, 1m and Now, including during hover or f
   expect(vi.getTimerCount()).toBe(0)
 })
 
-it('starts one dismissal timer on an untouched in-place handoff and preserves prior interaction', () => {
+it('a reminder that becomes Take notes? in place stays open too', () => {
   const h = hooks(), onAction = vi.fn()
   h.render(() => PromptCard({ view: reminder, onAction }))
   vi.advanceTimersByTime(180_000)
   const tree = h.render(() => PromptCard({ view: start, onAction }))
   expect(find(tree, 'prompt-title')!.props.children).toBe('Standup')
-  expect(find(tree, 'prompt-countdown')).toBeDefined()
-  vi.advanceTimersByTime(6000)
-  tree.props.onPointerEnter()
-  h.render(() => PromptCard({ view: start, onAction }))
   vi.advanceTimersByTime(60_000)
   expect(onAction).not.toHaveBeenCalled()
   h.unmount()
@@ -104,26 +88,6 @@ it.each([['ribbon', true], ['sprout', true], ['dynamic', undefined], ['tiers', u
   const h = hooks()
   applyAppIcon(icon)
   expect(h.render(() => PromptCard({ view: reminder, onAction: vi.fn() })).props['data-plain']).toBe(plain)
-  h.unmount()
-})
-
-it('does not start a dismissal timer when a previously focused reminder becomes Take notes?', () => {
-  const h = hooks(), onAction = vi.fn()
-  h.render(() => PromptCard({ view: reminder, onAction })).props.onFocusCapture()
-  const tree = h.render(() => PromptCard({ view: start, onAction }))
-  vi.advanceTimersByTime(60_000)
-  expect(tree.props['data-paused']).toBe(true)
-  expect(onAction).not.toHaveBeenCalled()
-  h.unmount()
-})
-
-it('does not keep the next call offer open because an earlier reminder was hovered', () => {
-  const h = hooks(), onAction = vi.fn()
-  h.render(() => PromptCard({ view: reminder, onAction })).props.onPointerEnter()
-  h.render(() => PromptCard({ view: { ...reminder, key: 'another' }, onAction }))
-  h.render(() => PromptCard({ view: start, onAction }))
-  vi.advanceTimersByTime(12_000)
-  expect(onAction).toHaveBeenCalledExactlyOnceWith('close')
   h.unmount()
 })
 
