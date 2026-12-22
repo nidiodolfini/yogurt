@@ -1,5 +1,5 @@
 import { ActionTooltip } from '../components/ActionTooltip'
-import { useEffect, useRef, useState, type Ref } from 'react'
+import { useEffect, useState, type Ref } from 'react'
 import { X } from '../components/Icons'
 import type { PromptAction, PromptView } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
@@ -59,21 +59,13 @@ function reminderWidth(card: HTMLElement): number {
 export function PromptCard({ view, onAction, ref }: { view: PromptView; onAction(action: PromptAction): void; ref?: Ref<HTMLDivElement> }) {
   const [pinned, setPinned] = useState(false)
   const [now, setNow] = useState(Date.now)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const action = useRef(onAction)
-  action.current = onAction
   const start = view.kind === 'start', reminder = view.kind === 'reminder'
   const [fromReminder] = useState(reminder)
   const reminderKey = reminder ? view.key : undefined
   const pin = () => {
-    clearTimeout(timer.current)
     setPinned(true)
   }
-  useEffect(() => {
-    if (!start || pinned) return
-    timer.current = setTimeout(() => action.current('close'), 12_000)
-    return () => clearTimeout(timer.current)
-  }, [start, pinned])
+  // the start card stays until it is answered or the call ends: a timed one was gone before the Meet lobby was through
   useEffect(() => {
     if (reminderKey === undefined) return
     setPinned(false)
@@ -88,7 +80,6 @@ export function PromptCard({ view, onAction, ref }: { view: PromptView; onAction
   return (
     <div ref={ref} data-testid="prompt" data-kind={view.kind} data-from-reminder={fromReminder} data-paused={pinned} data-plain={plain || undefined} className="call-prompt"
       onPointerEnter={pin} onFocusCapture={pin}>
-      {start && <span data-testid="prompt-countdown" className="call-prompt-countdown" aria-hidden="true" />}
       <div className="call-prompt-heading">
         <AppIcon className="call-prompt-icon" />
         <div className="min-w-0 flex-1">
