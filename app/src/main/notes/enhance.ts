@@ -33,6 +33,8 @@ export type Llm = {
   readAhead?(text: string, signal?: AbortSignal): Promise<void>
   /** another AI couldn't be reached, so the local model kept as a backup wrote this: the quiet line that says so */
   fallback?(): string | undefined
+  /** a large model (Claude Code, Codex): the notes prompt asks it for more than a small local model can be trusted with (templateRules) */
+  thorough?: boolean
 }
 
 /** A long meeting's part summarised while it was recorded: its transcript lines and the summary */
@@ -89,6 +91,8 @@ type PromptInput = {
   noYou?: boolean
   /** the template to write them in; left out, the general one */
   template?: Template
+  /** the writer is a large model (Llm.thorough): mishearings put right, the why of each decision, open questions, every commitment */
+  thorough?: boolean
 }
 
 /**
@@ -162,10 +166,10 @@ export function enhancePrompt(i: PromptInput): string {
     // notes on the parts of a long meeting may say "Them" too, and a count with no transcript yet allows for the longer rule
     peopleRuleFor(!!i.parts || !i.transcript || /^Them: /m.test(i.transcript), !!i.parts || !i.transcript || /^Speaker \d+: /m.test(i.transcript)),
     // notes get passed on: there "You" names nobody, and it stays English in notes written in another language
-    ...(i.me ? [`- "You" is ${i.me}: in the notes write that name wherever the rule above says "You".`] : []),
+    ...(i.me && !noYou ? [`- "You" is ${i.me}: in the notes write that name wherever the rule above says "You".`] : []),
     ...(i.spelling ? [i.spelling] : []),
   ]
-  return [...start, ...templateRules(i.template, { mine: !!mine, noYou, language: i.summaryLanguage ? 'the same language as the rest of the notes' : lang }), ...rewriteInstruction(i.note)].join('\n')
+  return [...start, ...templateRules(i.template, { mine: !!mine, noYou, thorough: i.thorough, language: i.summaryLanguage ? 'the same language as the rest of the notes' : lang }), ...rewriteInstruction(i.note)].join('\n')
 }
 
 /** Their requested presentation overrides the defaults, never the meeting's facts. */
@@ -455,7 +459,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   const revision = blocks && revisionInstruction(blocks)
   // Leave room for the chat wrapper as well as the answer when revising.
   const promptBudget = llm.contextSize - NOTES_TOKENS - (blocks ? 64 : 0)
-  const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
+  const base = { note: input.note, revision, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments), thorough: llm.thorough }
   let template = input.template
   // a revision keeps the shape of the summary it changes
   const choose = template || blocks ? undefined : input.choose

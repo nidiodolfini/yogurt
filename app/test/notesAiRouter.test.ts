@@ -117,6 +117,9 @@ describe('picking the provider', () => {
   it('Ollama and LM Studio are servers at their own address on this computer', () => {
     expect(providerLlm({ kind: 'ollama', model: 'qwen3' }, { cli: () => undefined }).contextSize).toBeGreaterThan(8000)
     expect(providerLlm({ kind: 'codex' }, { cli: () => '/bin/codex' }).contextSize).toBeGreaterThan(8000)
+    // the fork: Claude Code and Codex are asked for more than a model that runs here (templateRules)
+    expect(providerLlm({ kind: 'claude' }, { cli: () => '/bin/claude' }).thorough).toBe(true)
+    expect(providerLlm({ kind: 'ollama', model: 'qwen3' }, { cli: () => undefined }).thorough).toBeUndefined()
   })
 })
 

@@ -24,7 +24,7 @@ export function providerLlm(ai: SavedNotesAi, o: { cli: (kind: 'claude' | 'codex
   if (ai.kind === 'claude' || ai.kind === 'codex') {
     const file = o.cli(ai.kind)
     if (!file) throw notesAiFailed.gone(name)
-    return { contextSize: CLI_CONTEXT, count, ...cliLlm({ kind: ai.kind, file, signal: o.signal }) }
+    return { contextSize: CLI_CONTEXT, thorough: true, count, ...cliLlm({ kind: ai.kind, file, signal: o.signal }) }
   }
   if (ai.kind === 'local') throw new Error('this computer’s model is not a provider')
   const url = (ai.kind === 'server' ? ai.url : (o.servers ?? LOCAL_SERVERS)[ai.kind]) ?? ''

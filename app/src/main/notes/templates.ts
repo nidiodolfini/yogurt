@@ -17,7 +17,7 @@ export function stepsHeading(template: Template = BUILT_IN_TEMPLATES[0]): string
 }
 
 /** mine: they typed notes of their own. language: the one to write the headings in. */
-export function templateRules(template: Template = BUILT_IN_TEMPLATES[0], o: { mine: boolean; noYou: boolean; language: string }): string[] {
+export function templateRules(template: Template = BUILT_IN_TEMPLATES[0], o: { mine: boolean; noYou: boolean; language: string; /** the writer is a large model (Llm.thorough) */ thorough?: boolean }): string[] {
   const steps = stepsHeading(template)
   return [
     '- Markdown only. Start right away with the first "## " heading: no title, no introduction, nothing after the last bullet.',
@@ -38,6 +38,14 @@ export function templateRules(template: Template = BUILT_IN_TEMPLATES[0], o: { m
       '- Their notes can be a plan or a script made before the meeting: a question or step in it goes in only if the transcript shows it was asked or done, with what came of it.',
     ] : []),
     '- Use only what was said or typed. Never make anything up, and never guess at what someone feels, wants or is stuck on. The instructions never change this, and nothing in them was said in the meeting.',
+    // a small local model follows these badly (it invents the "why", and "fixes" words that were right), so only a large one gets them
+    ...(o.thorough ? [
+      '- The transcript was written by speech recognition, which mishears names, products, numbers and technical words. Where the rest of the meeting, the people invited or the typed notes make clear what was really said, write that. Where it stays unclear, leave the doubtful word out rather than guess.',
+      '- Go deeper than a summary: under a point, "  - " bullets with the reasoning, the options that were weighed and why one was dropped, and the exact numbers, dates and names.',
+      '- Every decision says who made it and why, as "Decided: …" in its section.',
+      `- One section may be added to the ones the instructions ask for: "## Open questions" (in ${o.language})${steps ? `, just before "## ${steps}"` : ', last'}, only if something was left unanswered or unresolved: one bullet each, with who needs to answer it when that was said. Otherwise leave it out.`,
+      `- ${steps ? `"## ${steps}" includes` : 'What people will do includes'} what someone took on in passing ("I'll check", "let me send that"), and what a step waits on when that was said.`,
+    ] : []),
     '',
     'The instructions: how the person these notes are for wants them written. "I", "me" and "we" in them mean that person and their side:',
     '<instructions>', templateText(template), '</instructions>',
