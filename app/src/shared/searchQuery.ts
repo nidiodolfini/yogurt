@@ -132,10 +132,11 @@ function parseInLanguage(query: string, { now = new Date(), locale = new Intl.Da
     const fields = new Intl.DateTimeFormat(locale).formatToParts(new Date(2001, 10, 22)).map(p => p.type)
     const dayFirst = fields.indexOf('day') < fields.indexOf('month')
     const lang = language.toLowerCase()
-    let parser = parsers[lang] ?? parsers[lang.split('-')[0]] ?? en
-    if (parser === en && dayFirst) parser = dayFirstEn
+    const own = parsers[lang] ?? parsers[lang.split('-')[0]] ?? en
     const midnight = (c: ParsedComponents) => new Date(c.get('year')!, c.get('month')! - 1, c.get('day')!)
-    for (const result of parser.parse(query, now)) {
+    // the interface's language first; English ("today", "nov 10") is understood in every language when that finds no date.
+    // Plain en there: the numeric check below still keeps the day first
+    for (const parser of own === en ? [dayFirst ? dayFirstEn : en] : [own, en]) for (const result of date ? [] : parser.parse(query, now)) {
       if (anyLanguage && query.trim() !== result.text.trim() && ambiguousDate(result.text, lang.split('-')[0], names)) continue
       const start = midnight(result.start), last = midnight(result.end ?? result.start)
       const span = { start: result.index, end: result.index + result.text.trimEnd().length }
